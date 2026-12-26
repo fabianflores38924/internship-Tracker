@@ -4,7 +4,9 @@ function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loggedInUser, setLoggedInUser] = useState("");
-
+  const [internship, setInternship] = useState("");
+  const [role, setRole] = useState("");
+  const [status, setStatus] = useState("Applied");
   function handleSubmit(event) {
     event.preventDefault();
 
@@ -16,6 +18,17 @@ function App() {
     setLoggedInUser(username);
     setUsername("");
     setPassword("");
+  }
+  function handleAdd(event) {
+    event.preventDefault();
+
+    if (internship === "") {
+      alert("Please enter an internship.");
+      return;
+    }
+
+    console.log("Added:", internship);
+    setInternship("");
   }
   return (
     <div className="app">
@@ -48,9 +61,34 @@ function App() {
 
           <button type="submit">Log In</button>
         </form>
+
         {loggedInUser && <p>Logged in as {loggedInUser}</p>}
 
-        <p>No applications yet.</p>
+        <div className="internships">
+          <h2>Internships</h2>
+          <form className="create-internship" onSubmit={handleAdd}>
+            <label>
+              Internship
+              <input
+                type="text"
+                name="internship"
+                value={internship}
+                onChange={(event) => setInternship(event.target.value)}
+              />
+            </label>
+            <label>
+              Role
+              <input
+                type="text"
+                name="role"
+                value={role}
+                onChange={(event) => setRole(event.target.value)}
+              />
+            </label>
+          </form>
+        </div>
+
+        <p>No applications yetlllll.</p>
       </main>
     </div>
   );
