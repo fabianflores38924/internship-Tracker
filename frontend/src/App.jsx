@@ -7,6 +7,8 @@ function App() {
   const [internship, setInternship] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
+  const [applications, setApplications] = useState([]);
+
   function handleSubmit(event) {
     event.preventDefault();
 
@@ -22,13 +24,32 @@ function App() {
   function handleAdd(event) {
     event.preventDefault();
 
-    if (internship === "") {
-      alert("Please enter an internship.");
+    if (internship === "" || role === "") {
+      alert("Please fill in the internship and role.");
       return;
     }
 
-    console.log("Added:", internship);
+    const newApplication = {
+      company: internship,
+      role: role,
+      status: status,
+    };
+
+    setApplications([...applications, newApplication]);
+
     setInternship("");
+    setRole("");
+    setStatus("Applied");
+  }
+  function updateApplication(index, field, value) {
+    const updatedList = applications.map((app, i) => {
+      if (i === index) {
+        return { ...app, [field]: value };
+      }
+      return app;
+    });
+
+    setApplications(updatedList);
   }
   return (
     <div className="app">
@@ -64,31 +85,83 @@ function App() {
 
         {loggedInUser && <p>Logged in as {loggedInUser}</p>}
 
-        <div className="internships">
-          <h2>Internships</h2>
-          <form className="create-internship" onSubmit={handleAdd}>
-            <label>
-              Internship
-              <input
-                type="text"
-                name="internship"
-                value={internship}
-                onChange={(event) => setInternship(event.target.value)}
-              />
-            </label>
-            <label>
-              Role
-              <input
-                type="text"
-                name="role"
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-              />
-            </label>
-          </form>
-        </div>
+        <div className="dashboard">
+          <div className="internships">
+            <h2>Internships</h2>
+            <form className="create-internship" onSubmit={handleAdd}>
+              <label>
+                Internship
+                <input
+                  type="text"
+                  name="internship"
+                  value={internship}
+                  onChange={(event) => setInternship(event.target.value)}
+                />
+              </label>
+              <label>
+                Role
+                <input
+                  type="text"
+                  name="role"
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                />
+              </label>
+              <label>
+                Status
+                <select
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                >
+                  <option value="Applied">Applied</option>
+                  <option value="Interviewing">Interviewing</option>
+                  <option value="Offer">Offer</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </label>
 
-        <p>No applications yetlllll.</p>
+              <button type="submit">Add</button>
+            </form>
+          </div>
+
+          <div className="application-list">
+            <h2>My Applications</h2>
+
+            {applications.length === 0 ? (
+              <p>No applications yet.</p>
+            ) : (
+              applications.map((app, index) => (
+                <div className="application-card" key={index}>
+                  <input
+                    className="card-company"
+                    value={app.company}
+                    onChange={(event) =>
+                      updateApplication(index, "company", event.target.value)
+                    }
+                  />
+                  <input
+                    className="card-role"
+                    value={app.role}
+                    onChange={(event) =>
+                      updateApplication(index, "role", event.target.value)
+                    }
+                  />
+                  <select
+                    value={app.status}
+                    onChange={(event) =>
+                      updateApplication(index, "status", event.target.value)
+                    }
+                  >
+                    <option value="Applied">Applied</option>
+                    <option value="Interviewing">Interviewing</option>
+                    <option value="Offer">Offer</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </main>
     </div>
   );
