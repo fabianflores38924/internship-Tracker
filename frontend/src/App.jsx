@@ -8,7 +8,10 @@ function App() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
-
+  function deleteApplication(index) {
+    const newList = applications.filter((item, i) => i !== index);
+    setApplications(newList);
+  }
   function handleSubmit(event) {
     event.preventDefault();
 
@@ -157,6 +160,12 @@ function App() {
                     <option value="Offer">Offer</option>
                     <option value="Rejected">Rejected</option>
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => deleteApplication(index)}
+                  >
+                    Remove
+                  </button>
                 </div>
               ))
             )}
