@@ -1,27 +1,56 @@
 import "./App.css";
 import { useState } from "react";
+import { supabase } from "./supabaseClient";
 function App() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loggedInUser, setLoggedInUser] = useState("");
   const [internship, setInternship] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
+
+  async function handleSignUp(event) {
+    event.preventDefault();
+
+    if (email === "" || password === "") {
+      alert("Please fill in both fields.");
+      return;
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+    });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    alert("Account created! You can now log in.");
+  }
+
   function deleteApplication(index) {
     const newList = applications.filter((item, i) => i !== index);
     setApplications(newList);
   }
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    if (username === "" || password === "") {
+    if (email === "" || password === "") {
       alert("Please fill in both fields.");
       return;
     }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email,
+      password: password,
+    });
 
-    setLoggedInUser(username);
-    setUsername("");
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setLoggedInUser(data.user.email);
+    setEmail("");
     setPassword("");
   }
   function handleAdd(event) {
@@ -64,12 +93,12 @@ function App() {
       <main>
         <form className="login-form" onSubmit={handleSubmit}>
           <label>
-            Username
+            Email
             <input
-              type="text"
-              name="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
+              type="email"
+              name="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </label>
 
@@ -84,6 +113,9 @@ function App() {
           </label>
 
           <button type="submit">Log In</button>
+          <button type="button" onClick={handleSignUp}>
+            Sign Up
+          </button>
         </form>
 
         {loggedInUser && <p>Logged in as {loggedInUser}</p>}
