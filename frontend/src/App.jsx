@@ -1,6 +1,7 @@
 import "./App.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "./supabaseClient";
+
 function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -9,6 +10,15 @@ function App() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
+  useEffect(() => {
+    async function checkUser() {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        setLoggedInUser(data.session.user.email);
+      }
+    }
+    checkUser();
+  }, []);
   async function handleLogout() {
     await supabase.auth.signOut();
     setLoggedInUser("");
