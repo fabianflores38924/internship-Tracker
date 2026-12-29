@@ -85,7 +85,7 @@ function App() {
     setEmail("");
     setPassword("");
   }
-  function handleAdd(event) {
+  async function handleAdd(event) {
     event.preventDefault();
 
     if (internship === "" || role === "") {
@@ -98,8 +98,15 @@ function App() {
       role: role,
       status: status,
     };
-
-    setApplications([...applications, newApplication]);
+    const { data, error } = await supabase
+      .from("applications")
+      .insert(newApplication)
+      .select();
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setApplications([...applications, data[0]]);
 
     setInternship("");
     setRole("");
