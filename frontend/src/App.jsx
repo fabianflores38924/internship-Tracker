@@ -10,15 +10,28 @@ function App() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
+
   useEffect(() => {
     async function checkUser() {
       const { data } = await supabase.auth.getSession();
       if (data.session) {
         setLoggedInUser(data.session.user.email);
+        await loadApplications();
       }
     }
     checkUser();
   }, []);
+  async function loadApplications() {
+    const { data, error } = await supabase
+      .from("applications")
+      .select("*")
+      .order("created_at", { ascending: true });
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setApplications(data);
+  }
   async function handleLogout() {
     await supabase.auth.signOut();
     setLoggedInUser("");
@@ -68,6 +81,7 @@ function App() {
       return;
     }
     setLoggedInUser(data.user.email);
+    await loadApplications();
     setEmail("");
     setPassword("");
   }
