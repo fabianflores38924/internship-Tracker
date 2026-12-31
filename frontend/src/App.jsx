@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "./supabaseClient";
 
 function App() {
+  const [filter, setFilter] = useState("All");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loggedInUser, setLoggedInUser] = useState("");
@@ -21,6 +22,15 @@ function App() {
     }
     checkUser();
   }, []);
+  function filt() {
+    if (filter === "All") {
+      return applications;
+    }
+    const visibleApplications = applications.filter(
+      (app) => app.status === filter
+    );
+    return visibleApplications;
+  }
   async function loadApplications() {
     const { data, error } = await supabase
       .from("applications")
@@ -138,6 +148,7 @@ function App() {
       alert(error.message);
     }
   }
+  const visibleApplications = filt();
   return (
     <div className="app">
       <header>
@@ -227,11 +238,23 @@ function App() {
 
               <div className="application-list">
                 <h2>My Applications</h2>
-
-                {applications.length === 0 ? (
+                <label>
+                  Filter by status
+                  <select
+                    value={filter}
+                    onChange={(event) => setFilter(event.target.value)}
+                  >
+                    <option value="All">All</option>
+                    <option value="Applied">Applied</option>
+                    <option value="Interviewing">Interviewing</option>
+                    <option value="Offer">Offer</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </label>
+                {visibleApplications.length === 0 ? (
                   <p>No applications yet.</p>
                 ) : (
-                  applications.map((app) => (
+                  visibleApplications.map((app) => (
                     <div className="application-card" key={app.id}>
                       <input
                         className="card-company"
