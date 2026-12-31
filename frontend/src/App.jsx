@@ -198,21 +198,6 @@ function App() {
               </button>
             </div>
             <div className="dashboard">
-              <div className="filter">
-                <h2>Filters</h2>
-
-                <select
-                  value={filter}
-                  onChange={(event) => setFilter(event.target.value)}
-                >
-                  <option value="All">All</option>
-                  <option value="Applied">Applied</option>
-                  <option value="Interviewing">Interviewing</option>
-                  <option value="Offer">Offer</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-                <button type="button" onClick={filt}></button>
-              </div>
               <div className="internships">
                 <h2>Internships</h2>
                 <form className="create-internship" onSubmit={handleAdd}>
@@ -253,7 +238,19 @@ function App() {
 
               <div className="application-list">
                 <h2>My Applications</h2>
-
+                <label>
+                  Filter by status
+                  <select
+                    value={filter}
+                    onChange={(event) => setFilter(event.target.value)}
+                  >
+                    <option value="All">All</option>
+                    <option value="Applied">Applied</option>
+                    <option value="Interviewing">Interviewing</option>
+                    <option value="Offer">Offer</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </label>
                 {visibleApplications.length === 0 ? (
                   <p>No applications yet.</p>
                 ) : (
