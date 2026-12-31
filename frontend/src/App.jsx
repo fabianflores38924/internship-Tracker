@@ -1,30 +1,97 @@
 import "./App.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "./supabaseClient";
+
 function App() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loggedInUser, setLoggedInUser] = useState("");
   const [internship, setInternship] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
-  function deleteApplication(index) {
-    const newList = applications.filter((item, i) => i !== index);
-    setApplications(newList);
+
+  useEffect(() => {
+    async function checkUser() {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        setLoggedInUser(data.session.user.email);
+        await loadApplications();
+      }
+    }
+    checkUser();
+  }, []);
+  async function loadApplications() {
+    const { data, error } = await supabase
+      .from("applications")
+      .select("*")
+      .order("created_at", { ascending: true });
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setApplications(data);
   }
-  function handleSubmit(event) {
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    setLoggedInUser("");
+    setApplications([]);
+  }
+  async function handleSignUp(event) {
     event.preventDefault();
 
-    if (username === "" || password === "") {
+    if (email === "" || password === "") {
       alert("Please fill in both fields.");
       return;
     }
+    const { data, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+    });
 
-    setLoggedInUser(username);
-    setUsername("");
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    if (data.user && data.user.identities.length === 0) {
+      alert("An account with this email already exists. Try logging in.");
+      return;
+    }
+    alert("Account created! You can now log in.");
+  }
+
+  async function deleteApplication(id) {
+    const newList = applications.filter((app) => app.id !== id);
+
+    const { error } = await supabase.from("applications").delete().eq("id", id);
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setApplications(newList);
+  }
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    if (email === "" || password === "") {
+      alert("Please fill in both fields.");
+      return;
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email,
+      password: password,
+    });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setLoggedInUser(data.user.email);
+    await loadApplications();
+    setEmail("");
     setPassword("");
   }
-  function handleAdd(event) {
+  async function handleAdd(event) {
     event.preventDefault();
 
     if (internship === "" || role === "") {
@@ -37,22 +104,39 @@ function App() {
       role: role,
       status: status,
     };
-
-    setApplications([...applications, newApplication]);
+    const { data, error } = await supabase
+      .from("applications")
+      .insert(newApplication)
+      .select();
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setApplications([...applications, data[0]]);
 
     setInternship("");
     setRole("");
     setStatus("Applied");
   }
-  function updateApplication(index, field, value) {
-    const updatedList = applications.map((app, i) => {
-      if (i === index) {
+  function updateApplication(id, field, value) {
+    const updatedList = applications.map((app) => {
+      if (app.id === id) {
         return { ...app, [field]: value };
       }
+
       return app;
     });
 
     setApplications(updatedList);
+  }
+  async function saveApplication(id, field, value) {
+    const { error } = await supabase
+      .from("applications")
+      .update({ [field]: value })
+      .eq("id", id);
+    if (error) {
+      alert(error.message);
+    }
   }
   return (
     <div className="app">
@@ -62,115 +146,146 @@ function App() {
       </header>
 
       <main>
-        <form className="login-form" onSubmit={handleSubmit}>
-          <label>
-            Username
-            <input
-              type="text"
-              name="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-            />
-          </label>
+        {!loggedInUser ? (
+          <div className="login-page">
+            <h2>Welcome</h2>
+            <p>Log in or create an account to start tracking.</p>
 
-          <label>
-            Password
-            <input
-              type="password"
-              name="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </label>
-
-          <button type="submit">Log In</button>
-        </form>
-
-        {loggedInUser && <p>Logged in as {loggedInUser}</p>}
-
-        <div className="dashboard">
-          <div className="internships">
-            <h2>Internships</h2>
-            <form className="create-internship" onSubmit={handleAdd}>
+            <form className="login-form" onSubmit={handleSubmit}>
               <label>
-                Internship
+                Email
                 <input
-                  type="text"
-                  name="internship"
-                  value={internship}
-                  onChange={(event) => setInternship(event.target.value)}
+                  type="email"
+                  name="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                 />
               </label>
+
               <label>
-                Role
+                Password
                 <input
-                  type="text"
-                  name="role"
-                  value={role}
-                  onChange={(event) => setRole(event.target.value)}
+                  type="password"
+                  name="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
                 />
               </label>
-              <label>
-                Status
-                <select
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value)}
-                >
-                  <option value="Applied">Applied</option>
-                  <option value="Interviewing">Interviewing</option>
-                  <option value="Offer">Offer</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </label>
 
-              <button type="submit">Add</button>
+              <button type="submit">Log In</button>
+              <button type="button" onClick={handleSignUp}>
+                Sign Up
+              </button>
             </form>
           </div>
+        ) : (
+          <>
+            <div className="top-bar">
+              <p>Logged in as {loggedInUser}</p>
+              <button type="button" onClick={handleLogout}>
+                Log Out
+              </button>
+            </div>
+            <div className="dashboard">
+              <div className="internships">
+                <h2>Internships</h2>
+                <form className="create-internship" onSubmit={handleAdd}>
+                  <label>
+                    Internship
+                    <input
+                      type="text"
+                      name="internship"
+                      value={internship}
+                      onChange={(event) => setInternship(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Role
+                    <input
+                      type="text"
+                      name="role"
+                      value={role}
+                      onChange={(event) => setRole(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Status
+                    <select
+                      value={status}
+                      onChange={(event) => setStatus(event.target.value)}
+                    >
+                      <option value="Applied">Applied</option>
+                      <option value="Interviewing">Interviewing</option>
+                      <option value="Offer">Offer</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </label>
 
-          <div className="application-list">
-            <h2>My Applications</h2>
+                  <button type="submit">Add</button>
+                </form>
+              </div>
 
-            {applications.length === 0 ? (
-              <p>No applications yet.</p>
-            ) : (
-              applications.map((app, index) => (
-                <div className="application-card" key={index}>
-                  <input
-                    className="card-company"
-                    value={app.company}
-                    onChange={(event) =>
-                      updateApplication(index, "company", event.target.value)
-                    }
-                  />
-                  <input
-                    className="card-role"
-                    value={app.role}
-                    onChange={(event) =>
-                      updateApplication(index, "role", event.target.value)
-                    }
-                  />
-                  <select
-                    value={app.status}
-                    onChange={(event) =>
-                      updateApplication(index, "status", event.target.value)
-                    }
-                  >
-                    <option value="Applied">Applied</option>
-                    <option value="Interviewing">Interviewing</option>
-                    <option value="Offer">Offer</option>
-                    <option value="Rejected">Rejected</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => deleteApplication(index)}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+              <div className="application-list">
+                <h2>My Applications</h2>
+
+                {applications.length === 0 ? (
+                  <p>No applications yet.</p>
+                ) : (
+                  applications.map((app) => (
+                    <div className="application-card" key={app.id}>
+                      <input
+                        className="card-company"
+                        value={app.company}
+                        onChange={(event) =>
+                          updateApplication(
+                            app.id,
+                            "company",
+                            event.target.value
+                          )
+                        }
+                        onBlur={(event) =>
+                          saveApplication(app.id, "company", event.target.value)
+                        }
+                      />
+                      <input
+                        className="card-role"
+                        value={app.role}
+                        onChange={(event) =>
+                          updateApplication(app.id, "role", event.target.value)
+                        }
+                        onBlur={(event) =>
+                          saveApplication(app.id, "role", event.target.value)
+                        }
+                      />
+                      <select
+                        value={app.status}
+                        onChange={(event) => {
+                          updateApplication(
+                            app.id,
+                            "status",
+                            event.target.value
+                          );
+                          saveApplication(app.id, "status", event.target.value);
+                        }}
+                      >
+                        <option value="Applied">Applied</option>
+                        <option value="Interviewing">Interviewing</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Rejected">Rejected</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteApplication(app.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
