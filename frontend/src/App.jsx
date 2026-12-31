@@ -60,8 +60,14 @@ function App() {
     alert("Account created! You can now log in.");
   }
 
-  function deleteApplication(index) {
-    const newList = applications.filter((item, i) => i !== index);
+  async function deleteApplication(id) {
+    const newList = applications.filter((app) => app.id !== id);
+
+    const { error } = await supabase.from("applications").delete().eq("id", id);
+    if (error) {
+      alert(error.message);
+      return;
+    }
     setApplications(newList);
   }
   async function handleSubmit(event) {
@@ -112,15 +118,25 @@ function App() {
     setRole("");
     setStatus("Applied");
   }
-  function updateApplication(index, field, value) {
-    const updatedList = applications.map((app, i) => {
-      if (i === index) {
+  function updateApplication(id, field, value) {
+    const updatedList = applications.map((app) => {
+      if (app.id === id) {
         return { ...app, [field]: value };
       }
+
       return app;
     });
 
     setApplications(updatedList);
+  }
+  async function saveApplication(id, field, value) {
+    const { error } = await supabase
+      .from("applications")
+      .update({ [field]: value })
+      .eq("id", id);
+    if (error) {
+      alert(error.message);
+    }
   }
   return (
     <div className="app">
@@ -215,31 +231,42 @@ function App() {
                 {applications.length === 0 ? (
                   <p>No applications yet.</p>
                 ) : (
-                  applications.map((app, index) => (
-                    <div className="application-card" key={index}>
+                  applications.map((app) => (
+                    <div className="application-card" key={app.id}>
                       <input
                         className="card-company"
                         value={app.company}
                         onChange={(event) =>
                           updateApplication(
-                            index,
+                            app.id,
                             "company",
                             event.target.value
                           )
+                        }
+                        onBlur={(event) =>
+                          saveApplication(app.id, "company", event.target.value)
                         }
                       />
                       <input
                         className="card-role"
                         value={app.role}
                         onChange={(event) =>
-                          updateApplication(index, "role", event.target.value)
+                          updateApplication(app.id, "role", event.target.value)
+                        }
+                        onBlur={(event) =>
+                          saveApplication(app.id, "role", event.target.value)
                         }
                       />
                       <select
                         value={app.status}
-                        onChange={(event) =>
-                          updateApplication(index, "status", event.target.value)
-                        }
+                        onChange={(event) => {
+                          updateApplication(
+                            app.id,
+                            "status",
+                            event.target.value
+                          );
+                          saveApplication(app.id, "status", event.target.value);
+                        }}
                       >
                         <option value="Applied">Applied</option>
                         <option value="Interviewing">Interviewing</option>
@@ -248,7 +275,7 @@ function App() {
                       </select>
                       <button
                         type="button"
-                        onClick={() => deleteApplication(index)}
+                        onClick={() => deleteApplication(app.id)}
                       >
                         Remove
                       </button>
