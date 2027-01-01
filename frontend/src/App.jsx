@@ -12,7 +12,7 @@ function App() {
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
   const [search, setSearch] = useState("");
-
+  const [sortBy, setSortBy] = useState("Newest");
   useEffect(() => {
     async function checkUser() {
       const { data } = await supabase.auth.getSession();
@@ -38,6 +38,17 @@ function App() {
         (filter === "All" || app.status === filter) &&
         app.company.toLowerCase().includes(search.toLowerCase())
     );
+    if (sortBy === "Newest") {
+      visibleApplications.sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at)
+      );
+    } else if (sortBy === "Oldest") {
+      visibleApplications.sort(
+        (a, b) => new Date(a.created_at) - new Date(b.created_at)
+      );
+    } else if (sortBy === "A-Z") {
+      visibleApplications.sort((a, b) => a.company.localeCompare(b.company));
+    }
     return visibleApplications;
   }
   async function loadApplications() {
@@ -273,6 +284,17 @@ function App() {
                     <option value="Rejected">
                       Rejected ({countFor("Rejected")})
                     </option>
+                  </select>
+                </label>
+                <label>
+                  Sort
+                  <select
+                    value={sortBy}
+                    onChange={(event) => setSortBy(event.target.value)}
+                  >
+                    <option value="Newest">Newest</option>
+                    <option value="Oldest">Oldest</option>
+                    <option value="A-Z">A-Z</option>
                   </select>
                 </label>
                 {visibleApplications.length === 0 ? (
