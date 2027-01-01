@@ -23,6 +23,15 @@ function App() {
     }
     checkUser();
   }, []);
+  function countFor(statusName) {
+    let number = 0;
+    for (const app of applications) {
+      if (app.status === statusName) {
+        number = number + 1;
+      }
+    }
+    return number;
+  }
   function filt() {
     const visibleApplications = applications.filter(
       (app) =>
@@ -253,11 +262,17 @@ function App() {
                     value={filter}
                     onChange={(event) => setFilter(event.target.value)}
                   >
-                    <option value="All">All</option>
-                    <option value="Applied">Applied</option>
-                    <option value="Interviewing">Interviewing</option>
-                    <option value="Offer">Offer</option>
-                    <option value="Rejected">Rejected</option>
+                    <option value="All">All ({applications.length})</option>
+                    <option value="Applied">
+                      Applied ({countFor("Applied")})
+                    </option>
+                    <option value="Interviewing">
+                      Interviewing ({countFor("Interviewing")})
+                    </option>
+                    <option value="Offer">Offer ({countFor("Offer")})</option>
+                    <option value="Rejected">
+                      Rejected ({countFor("Rejected")})
+                    </option>
                   </select>
                 </label>
                 {visibleApplications.length === 0 ? (
