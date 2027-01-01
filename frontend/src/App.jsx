@@ -11,6 +11,7 @@ function App() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("Applied");
   const [applications, setApplications] = useState([]);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     async function checkUser() {
@@ -23,11 +24,10 @@ function App() {
     checkUser();
   }, []);
   function filt() {
-    if (filter === "All") {
-      return applications;
-    }
     const visibleApplications = applications.filter(
-      (app) => app.status === filter
+      (app) =>
+        (filter === "All" || app.status === filter) &&
+        app.company.toLowerCase().includes(search.toLowerCase())
     );
     return visibleApplications;
   }
@@ -238,6 +238,15 @@ function App() {
 
               <div className="application-list">
                 <h2>My Applications</h2>
+                <label>
+                  Search by company
+                  <input
+                    className="searching"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </label>
+
                 <label>
                   Filter by status
                   <select
